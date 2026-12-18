@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Свои в Академе — сборы на детские движухи</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #f1f5f9;
+            color: #1e293b;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: 92px;
+        }
+        .app-shell {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: #f8fafc;
+            position: relative;
+        }
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: #fff;
+            padding: 16px 16px 14px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            border-bottom-left-radius: 22px;
+            border-bottom-right-radius: 22px;
+            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.22);
+        }
+        .header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .badge-district { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.18); padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; }
+        .dot-live { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 6px #34d399; }
+        .header h1 { font-size: 21px; font-weight: 800; margin-top: 4px; }
+        .btn-add-top { background: #fff; color: #4f46e5; border: none; padding: 9px 14px; border-radius: 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .search-box { position: relative; margin-bottom: 10px; }
+        .search-input { width: 100%; background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 13px; padding: 9px 34px 9px 14px; color: #fff; font-size: 13px; outline: none; }
+        .search-input::placeholder { color: rgba(255, 255, 255, 0.78); }
+        .search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #fff; font-size: 16px; cursor: pointer; display: none; }
+        .chips-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; -webkit-overflow-scrolling: touch; }
+        .chips-row::-webkit-scrollbar { display: none; }
+        .chips-row + .chips-row { margin-top: 7px; }
+        .chip { border: none; padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; background: rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.9); flex-shrink: 0; }
+        .chip.active { background: #fff; color: #4f46e5; }
+        .chip-loc { font-size: 11px; padding: 5px 10px; background: rgba(15, 23, 42, 0.18); }
+        .chip-loc.active { background: #fde047; color: #1e1b4b; }
+        .feed { padding: 14px; display: flex; flex-direction: column; gap: 14px; }
+        .card { background: #fff; border-radius: 20px; padding: 16px; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05); border: 1px solid #e2e8f0; }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+        .badges-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .cat-badge { font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 8px; background: #eef2ff; color: #4338ca; }
+        .meta-badge { font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 8px; background: #f1f5f9; color: #475569; }
+        .btn-edit-icon { background: #f1f5f9; border: none; width: 30px; height: 30px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; }
+        .card-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 8px; }
+        .card-title { font-size: 17px; font-weight: 800; color: #0f172a; line-height: 1.28; }
+        .price-pill { background: #0f172a; color: #fff; font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 10px; white-space: nowrap; }
+        .price-pill.free { background: #10b981; }
+        .card-info { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: #475569; margin-bottom: 10px; }
+        .card-info-row { display: flex; align-items: center; gap: 6px; }
+        .card-comment { background: #f8fafc; border-left: 3px solid #818cf8; padding: 8px 11px; border-radius: 0 10px 10px 0; font-size: 12.5px; color: #475569; margin-bottom: 12px; }
+        .progress-wrap { margin-bottom: 12px; }
+        .progress-labels { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 5px; }
+        .progress-bar { width: 100%; height: 7px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, #4f46e5, #8b5cf6); border-radius: 99px; transition: width 0.25s; }
+        .progress-fill.full { background: #94a3b8; }
+        .participants-toggle { background: none; border: none; color: #4f46e5; font-size: 12px; font-weight: 600; cursor: pointer; margin-bottom: 10px; }
+        .participants-list { background: #f8fafc; border-radius: 12px; padding: 8px 10px; margin-bottom: 12px; font-size: 12px; display: none; }
+        .participants-list.open { display: block; }
+        .participant-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px dashed #e2e8f0; }
+        .participant-item:last-child { border-bottom: none; }
+        .btn-cancel-booking { background: #fee2e2; color: #dc2626; border: none; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
+        .card-actions { display: flex; gap: 8px; }
+        .btn-join { flex: 1; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; border: none; padding: 11px; border-radius: 13px; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .btn-join.joined { background: #ecfdf5; color: #059669; border: 1px solid #a7f3d0; }
+        .btn-join:disabled { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+        .btn-share { background: #f1f5f9; color: #334155; border: none; padding: 11px 14px; border-radius: 13px; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .bottom-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 480px; margin: 0 auto; padding: 12px 16px 16px; background: linear-gradient(to top, #f8fafc 75%, rgba(248,250,252,0)); z-index: 15; }
+        .btn-main-cta { width: 100%; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: #fff; border: none; padding: 15px; border-radius: 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .footer-legal { text-align: center; padding: 8px 16px 16px; font-size: 11px; color: #94a3b8; }
+        .footer-legal a { color: #64748b; text-decoration: underline; cursor: pointer; }
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 40; display: none; align-items: flex-end; justify-content: center; }
+        .modal-backdrop.open { display: flex; }
+        .modal-backdrop.center { align-items: center; padding: 16px; }
+        .modal-sheet { background: #fff; width: 100%; max-width: 480px; border-top-left-radius: 26px; border-top-right-radius: 26px; padding: 20px; max-height: 92vh; overflow-y: auto; }
+        .modal-backdrop.center .modal-sheet { border-radius: 24px; }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .modal-title { font-size: 18px; font-weight: 800; }
+        .btn-close { background: #f1f5f9; border: none; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; cursor: pointer; }
+        .form-group { margin-bottom: 12px; }
+        .form-label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+        .form-control { width: 100%; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-size: 14px; outline: none; background: #fff; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .magic-box { background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 16px; padding: 12px; margin-bottom: 14px; }
+        .consent-row { display: flex; align-items: flex-start; gap: 8px; margin: 12px 0; font-size: 11.5px; color: #475569; }
+        .consent-row input[type="checkbox"] { margin-top: 2px; width: 16px; height: 16px; accent-color: #4f46e5; flex-shrink: 0; }
+        .consent-row a { color: #4f46e5; text-decoration: underline; cursor: pointer; }
+        .warn-banner { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e; padding: 10px 12px; border-radius: 12px; font-size: 12px; margin-bottom: 12px; }
+        .share-box { background: #f1f5f9; padding: 12px; border-radius: 14px; font-size: 12.5px; white-space: pre-wrap; color: #1e293b; margin-bottom: 12px; }
+        .empty-state { text-align: center; background: #fff; padding: 36px 20px; border-radius: 20px; border: 1px dashed #cbd5e1; }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+    <header class="header">
+        <div class="header-top">
+            <div>
+                <div class="badge-district"><span class="dot-live"></span><span>Академический р-н</span></div>
+                <h1>Свои в Академе 🚀</h1>
+            </div>
+            <button class="btn-add-top" onclick="openCreateModal()">+ Сбор</button>
+        </div>
+        <div class="search-box">
+            <input type="text" id="search-input" class="search-input" placeholder="Поиск: гончарка, теннис, квест, имя..." oninput="handleSearch(this.value)">
+            <button id="search-clear" class="search-clear" onclick="clearSearch()">&times;</button>
+        </div>
+        <div class="chips-row">
+            <button class="chip active" id="age-all" onclick="setAgeFilter('all')">Все возрасты</button>
+            <button class="chip" id="age-4-6" onclick="setAgeFilter('4-6')">🧸 4–6 лет</button>
+            <button class="chip" id="age-7-9" onclick="setAgeFilter('7-9')">🎒 7–9 лет</button>
+            <button class="chip" id="age-10-12" onclick="setAgeFilter('10-12')">⚡ 10–12 лет</button>
+        </div>
+        <div class="chips-row">
+            <button class="chip chip-loc active" id="loc-all" onclick="setLocFilter('all')">Весь Академ</button>
+            <button class="chip chip-loc" id="loc-Преображенский" onclick="setLocFilter('Преображенский')">Преображенский</button>
+            <button class="chip chip-loc" id="loc-Краснолесье" onclick="setLocFilter('Краснолесье')">Краснолесье</button>
+            <button class="chip chip-loc" id="loc-Сахарова / Де Геннина" onclick="setLocFilter('Сахарова / Де Геннина')">Сахарова / Де Геннина</button>
+            <button class="chip chip-loc" id="loc-Широкая Речка" onclick="setLocFilter('Широкая Речка')">Широкая Речка</button>
+        </div>
+    </header>
+
+    <main id="events-list" class="feed"><div class="empty-state">Загружаем сборы района...</div></main>
+
+    <div class="footer-legal">
+        Не собираем персональные данные детей • <a onclick="openModal('policy-modal')">Политика конфиденциальности (152-ФЗ)</a>
+    </div>
+
+    <div class="bottom-bar">
+        <button class="btn-main-cta" onclick="openCreateModal()">✨ Собрать компанию на МК или игру</button>
+    </div>
+</div>
+
+<div id="create-modal" class="modal-backdrop">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <h2 class="modal-title" id="form-modal-title">Новый сбор компании</h2>
+            <button class="btn-close" onclick="closeModal('create-modal')">&times;</button>
+        </div>
+        <div id="edit-warn-banner" class="warn-banner" style="display:none;">
+            ⚠️ На этот сбор уже записались участники. При сохранении изменений им придет уведомление в Telegram!
+        </div>
+        <div id="magic-block" class="magic-box">
+            <div style="display:flex; justify-content:space-between; margin-bottom:6px; font-size:12px;">
+                <strong style="color:#3730a3;">✨ Заполнить одной фразой</strong>
+                <a style="color:#4f46e5; cursor:pointer; text-decoration:underline;" onclick="fillDemoPrompt()">Пример</a>
+            </div>
+            <textarea id="magic-input" rows="2" class="form-control" style="font-size:12.5px;" placeholder="В субботу в 12 идем на гончарку у Преображенского, ищем 3 детей 7-9 лет, по 1200 руб"></textarea>
+            <button type="button" onclick="parseMagicText()" style="width:100%; margin-top:7px; padding:8px; border:none; border-radius:10px; background:#c7d2fe; color:#312e81; font-size:12px; font-weight:700; cursor:pointer;">Разобрать текст в поля ↓</button>
+        </div>
+        <form id="create-form" onsubmit="handleSaveEvent(event)">
+            <input type="hidden" id="f-edit-id" value="">
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Категория</label>
+                    <select id="f-category" class="form-control">
+                        <option value="🎨 Творчество">🎨 Творчество / МК</option>
+                        <option value="🎾 Спорт">🎾 Спорт / Сплит</option>
+                        <option value="🧩 Квест / Игры">🧩 Квест / Игры</option>
+                        <option value="🎉 Сбор компании">🎉 Другое</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Микрорайон *</label>
+                    <select id="f-location" class="form-control">
+                        <option value="Преображенский">Преображенский</option>
+                        <option value="Краснолесье">Краснолесье</option>
+                        <option value="Сахарова / Де Геннина">Сахарова / Де Геннина</option>
+                        <option value="Широкая Речка">Широкая Речка</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Куда идем / что делаем *</label>
+                <input type="text" id="f-title" class="form-control" required placeholder="Например: Гончарный МК в студии Колокол">
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Когда (день и время) *</label>
+                    <input type="text" id="f-time" class="form-control" required placeholder="Сб, 19 дек в 12:00">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Точное место / адрес</label>
+                    <input type="text" id="f-place" class="form-control" placeholder="Сахарова, 57">
+                </div>
+            </div>
+            <div class="grid-3">
+                <div class="form-group">
+                    <label class="form-label">Возраст</label>
+                    <select id="f-age" class="form-control">
+                        <option value="4-6">4–6 лет</option>
+                        <option value="7-9" selected>7–9 лет</option>
+                        <option value="10-12">10–12 лет</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Всего мест *</label>
+                    <input type="number" id="f-total" class="form-control" min="2" max="20" value="4" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Цена с реб. (₽)</label>
+                    <input type="number" id="f-price" class="form-control" min="0" step="50" value="1200" required>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Ваше имя *</label>
+                    <input type="text" id="f-author" class="form-control" required placeholder="Анна">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Контакт для связи</label>
+                    <input type="text" id="f-contact" class="form-control" placeholder="@ник или телефон">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Комментарий (детали, уровень)</label>
+                <input type="text" id="f-comment" class="form-control" placeholder="Собираем группу 4 чел., будет скидка 30%">
+            </div>
+            <label class="consent-row" id="create-consent-wrap">
+                <input type="checkbox" id="f-consent" required>
+                <span>Даю согласие на обработку указанных данных для организации мероприятия согласно <a onclick="openModal('policy-modal')">Политике конфиденциальности</a>.</span>
+            </label>
+            <button type="submit" id="btn-submit-event" class="btn-main-cta" style="margin-top:4px;">Опубликовать и получить ссылку для чата</button>
+            <button type="button" id="btn-delete-event" onclick="handleDeleteEvent()" style="display:none; width:100%; margin-top:10px; padding:12px; border:none; border-radius:14px; background:#fee2e2; color:#dc2626; font-weight:700; font-size:13px; cursor:pointer;">🗑 Удалить этот сбор</button>
+        </form>
+    </div>
+</div>
+
+<div id="join-modal" class="modal-backdrop center">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <h2 class="modal-title">Занять место в группе</h2>
+            <button class="btn-close" onclick="closeModal('join-modal')">&times;</button>
+        </div>
+        <p id="join-event-title" style="font-size:13px; font-weight:700; color:#4f46e5; margin-bottom:12px;"></p>
+        <form onsubmit="handleConfirmJoin(event)">
+            <input type="hidden" id="j-event-id">
+            <div class="form-group">
+                <label class="form-label">Ваше имя *</label>
+                <input type="text" id="j-name" class="form-control" required placeholder="Например: Елена">
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Сколько мест занять *</label>
+                    <select id="j-seats" class="form-control">
+                        <option value="1">1 место (1 ребенок)</option>
+                        <option value="2">2 места (2 ребенка)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Контакт (ник / тел.)</label>
+                    <input type="text" id="j-contact" class="form-control" placeholder="@ник или +7...">
+                </div>
+            </div>
+            <label class="consent-row">
+                <input type="checkbox" id="j-consent" required>
+                <span>Согласен на передачу контакта организатору сбора согласно <a onclick="openModal('policy-modal')">Политике конфиденциальности</a>.</span>
+            </label>
+            <button type="submit" class="btn-main-cta">Подтвердить запись</button>
+        </form>
+    </div>
+</div>
+
+<div id="pin-modal" class="modal-backdrop center">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <h2 class="modal-title">Доступ к редактированию</h2>
+            <button class="btn-close" onclick="closeModal('pin-modal')">&times;</button>
+        </div>
+        <p style="font-size:13px; color:#475569; margin-bottom:12px;">Введите 4-значный PIN-код, который вы получили при создании этого сбора:</p>
+        <input type="hidden" id="pin-event-id">
+        <input type="tel" id="pin-input" maxlength="4" class="form-control" style="text-align:center; font-size:22px; letter-spacing:8px; font-weight:800; margin-bottom:12px;" placeholder="••••">
+        <button onclick="verifyPinAndEdit()" class="btn-main-cta">Продолжить</button>
+    </div>
+</div>
+
+<div id="direct-event-modal" class="modal-backdrop center">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <h2 class="modal-title">📌 Приглашение в сбор</h2>
+            <button class="btn-close" onclick="closeDirectModal()">&times;</button>
+        </div>
+        <div id="direct-event-body"></div>
+        <button onclick="closeDirectModal()" style="width:100%; margin-top:12px; padding:11px; border:none; border-radius:12px; background:#f1f5f9; color:#334155; font-weight:700; font-size:13px; cursor:pointer;">Посмотреть все сборы в Академе →</button>
+    </div>
+</div>
+
+<div id="share-modal" class="modal-backdrop center">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <h2 class="modal-title" style="color:#059669;">✅ Готово! Отправьте в чат</h2>
+            <button class="btn-close" onclick="closeModal('share-modal')">&times;</button>
+        </div>
+        <div id="pin-notice" style="background:#fef3c7; color:#92400e; padding:9px 12px; border-radius:11px; font-size:12px; margin-bottom:10px; display:none;"></div>
+        <div id="share-preview" class="share-box"></div>
+        <div style="display:flex; gap:8px;">
+            <button id="copy-btn" onclick="copyShareText()" class="btn-main-cta" style="flex:1;">Скопировать для чата</button>
+            <button onclick="closeModal('share-modal')" style="padding:0 16px; border:none; border-radius:16px; background:#f1f5f9; font-weight:700; cursor:pointer;">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<div id="policy-modal" class="modal-backdrop center">
+    <div class="modal-sheet">
+        <div class="modal-head">
+            <h2 class="modal-title">Политика конфиденциальности</h2>
+            <button class="btn-close" onclick="closeModal('policy-modal')">&times;</button>
+        </div>
+        <div style="font-size:12px; color:#475569; line-height:1.5;">
+            <p style="margin-bottom:8px;"><strong>1. Общие положения:</strong> Настоящий сервис «Свои в Академе» предназначен исключительно для координации совместного досуга взрослых пользователей (родителей) в Академическом районе г. Екатеринбурга.</p>
+            <p style="margin-bottom:8px;"><strong>2. Минимизация данных:</strong> Сервис <u>не собирает</u> ФИО, даты рождения, адреса проживания и иные персональные данные несовершеннолетних детей. Указывается только общая возрастная группа.</p>
+            <p style="margin-bottom:8px;"><strong>3. Состав данных:</strong> Обрабатываются только добровольно указанные взрослым пользователем имя (псевдоним), способ связи и технический идентификатор мессенджера (Telegram ID) исключительно для отправки уведомлений о статусе мероприятия и связи между участниками группы.</p>
+            <p><strong>4. Удаление данных:</strong> Организатор может удалить карточку мероприятия вместе со списком участников в любой момент. Участник может отменить свою запись и удалить свой контакт в 1 клик в карточке сбора.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    const SUPABASE_URL = 'https://' + 'gkelrdhmdcrmyemfaywe' + '.supabase.co';
+    const SUPABASE_ANON_KEY = 'ВСТАВЬ_СЮДА_СВОЙ_ANON_КЛЮЧ';
+    const BOT_APP_URL = 'https://t.me/svoi_akadem_bot/app';
+    const ADMIN_MASTER_PIN = '9999';
+
+    const tg = window.Telegram?.WebApp;
+    let tgUser = null;
+    if (tg) {
+        tg.ready();
+        tg.expand();
+        tgUser = tg.initDataUnsafe?.user || null;
+    }
+
+    let eventsList = [];
+    let currentAgeFilter = 'all';
+    let currentLocFilter = 'all';
+    let searchQuery = '';
+    let directEventHandled = false;
+
+    function prefillUserFields() {
+        const savedName = localStorage.getItem('akadem_user_name') || (tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ') : '');
+        const savedContact = localStorage.getItem('akadem_user_contact') || (tgUser?.username ? '@' + tgUser.username : '');
+        if (savedName) {
+            document.getElementById('f-author').value = savedName;
+            document.getElementById('j-name').value = savedName;
+        }
+        if (savedContact) {
+            document.getElementById('f-contact').value = savedContact;
+            document.getElementById('j-contact').value = savedContact;
+        }
+    }
+
+    async function sbFetch(path, options = {}) {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+            ...options,
+            headers: {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                'Content-Type': 'application/json',
+                'Prefer': options.prefer || 'return=representation',
+                ...(options.headers || {})
+            }
+        });
+        if (!res.ok) throw new Error(await res.text());
+        return res.status === 204 ? null : await res.json();
+    }
+
+    async function loadEvents() {
+        try {
+            const [eventsData, bookingsData] = await Promise.all([
+                sbFetch('events?select=*&order=id.desc'),
+                sbFetch('bookings?select=*&order=id.asc')
+            ]);
+
+            eventsList = (eventsData || []).map(ev => {
+                const evBookings = (bookingsData || []).filter(b => b.event_id === ev.id);
+                const extraSeats = evBookings.reduce((sum, b) => sum + (Number(b.seats) || 1), 0);
+                const totalSpots = Number(ev.total) || Number(ev.spots_total) || 4;
+                const priceVal = Number(ev.price) || 0;
+                const authorVal = ev.author || ev.organizer_name || 'Сосед';
+
+                let category = '🎉 Сбор компании';
+                let cleanPlace = ev.place || '';
+                if (cleanPlace.startsWith('[') && cleanPlace.includes('] ')) {
+                    const idx = cleanPlace.indexOf('] ');
+                    category = cleanPlace.slice(1, idx);
+                    cleanPlace = cleanPlace.slice(idx + 2);
+                }
+
+                return {
+                    ...ev,
+                    total: totalSpots,
+                    price: priceVal,
+                    author: authorVal,
+                    category,
+                    cleanPlace,
+                    bookings: evBookings,
+                    taken: 1 + extraSeats
+                };
+            });
+
+            renderEvents();
+            checkDirectEventParam();
+        } catch (err) {
+            console.error(err);
+            document.getElementById('events-list').innerHTML = `
+                <div class="empty-state">
+                    <p style="color:#dc2626; font-weight:700; margin-bottom:6px;">Не удалось загрузить сборы</p>
+                    <p style="font-size:12px; color:#64748b;">Проверьте подключение к интернету или ключ Supabase</p>
+                </div>`;
+        }
+    }
+
+    function checkDirectEventParam() {
+        if (directEventHandled) return;
+        const params = new URLSearchParams(window.location.search);
+        const startParam = tg?.initDataUnsafe?.start_param || '';
+        let targetId = params.get('event');
+        if (!targetId && startParam.startsWith('ev_')) {
+            targetId = startParam.replace('ev_', '');
+        }
+        if (targetId) {
+            directEventHandled = true;
+            const ev = eventsList.find(e => String(e.id) === String(targetId));
+            if (ev) {
+                document.getElementById('direct-event-body').innerHTML = buildCardHtml(ev, true);
+                openModal('direct-event-modal');
+            }
+        }
+    }
+
+    function closeDirectModal() {
+        closeModal('direct-event-modal');
+        const url = new URL(window.location);
+        url.searchParams.delete('event');
+        window.history.replaceState({}, '', url);
+    }
+
+    function buildCardHtml(ev, isDirectModal = false) {
+        const totalNum = Number(ev.total) || 4;
+        const takenNum = Number(ev.taken) || 1;
+        const spotsLeft = Math.max(0, totalNum - takenNum);
+        const isFull = spotsLeft <= 0;
+        const pct = Math.min(100, Math.round((takenNum / totalNum) * 100));
+        const myBookingIds = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]');
+        const myBooking = ev.bookings.find(b => myBookingIds.includes(b.id) || (tgUser && b.user_tg_id === tgUser.id));
+
+        const participantsHtml = ev.bookings.length === 0
+            ? `<div style="color:#94a3b8;">Пока записался только инициатор</div>`
+            : ev.bookings.map(b => {
+                const canCancel = myBookingIds.includes(b.id) || (tgUser && b.user_tg_id === tgUser.id);
+                const pName = b.user_name || b.name || 'Участник';
+                const pSeats = Number(b.seats) || 1;
+                const pContact = b.user_contact || b.contact || '';
+                return `<div class="participant-item">
+                    <span>👤 <strong>${escapeHtml(pName)}</strong> (+${pSeats}) ${pContact ? `<span style="color:#64748b;">• ${escapeHtml(pContact)}</span>` : ''}</span>
+                    ${canCancel ? `<button class="btn-cancel-booking" onclick="cancelBooking(${b.id})">Отменить</button>` : ''}
+                </div>`;
+            }).join('');
+
+        return `
+        <div class="card" style="${isDirectModal ? 'box-shadow:none; border:none; padding:0;' : ''}">
+            <div class="card-header">
+                <div class="badges-group">
+                    <span class="cat-badge">${escapeHtml(ev.category)}</span>
+                    <span class="meta-badge">📍 ${escapeHtml(ev.location)} • ${escapeHtml(ev.age)} лет</span>
+                </div>
+                ${!isDirectModal ? `<button class="btn-edit-icon" title="Редактировать" onclick="requestEditEvent(${ev.id})">✏️</button>` : ''}
+            </div>
+
+            <div class="card-title-row">
+                <h3 class="card-title">${escapeHtml(ev.title)}</h3>
+                <span class="price-pill ${ev.price === 0 ? 'free' : ''}">${ev.price === 0 ? 'Бесплатно' : ev.price + ' ₽'}</span>
+            </div>
+
+            <div class="card-info">
+                <div class="card-info-row"><span>🗓</span><strong>${escapeHtml(ev.time)}</strong></div>
+                ${ev.cleanPlace ? `<div class="card-info-row"><span>🏠</span><span>${escapeHtml(ev.cleanPlace)}</span></div>` : ''}
+                <div class="card-info-row"><span>👋</span><span>Инициатор: <strong>${escapeHtml(ev.author)}</strong></span></div>
+            </div>
+
+            ${ev.comment ? `<div class="card-comment">${escapeHtml(ev.comment)}</div>` : ''}
+
+            <div class="progress-wrap">
+                <div class="progress-labels">
+                    <span style="color:#64748b;">Занято: ${takenNum} из ${totalNum}</span>
+                    <span style="font-weight:700; color:${isFull ? '#94a3b8' : '#059669'};">
+                        ${isFull ? 'Мест нет' : `Свободно: ${spotsLeft}`}
+                    </span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill ${isFull ? 'full' : ''}" style="width:${pct}%"></div>
+                </div>
+            </div>
+
+            <button class="participants-toggle" onclick="toggleParticipants('${isDirectModal ? 'd-' : ''}${ev.id}')">
+                👥 Участники (${ev.bookings.length}) ▾
+            </button>
+            <div id="plist-${isDirectModal ? 'd-' : ''}${ev.id}" class="participants-list">
+                ${participantsHtml}
+            </div>
+
+            <div class="card-actions">
+                ${myBooking
+                    ? `<button class="btn-join joined" onclick="cancelBooking(${myBooking.id})">✓ Вы записаны (отменить)</button>`
+                    : `<button class="btn-join" ${isFull ? 'disabled' : ''} onclick="openJoinModal(${ev.id})">
+                        ${isFull ? 'Сбор закрыт' : `Занять место (${spotsLeft} своб.)`}
+                       </button>`
+                }
+                <button class="btn-share" onclick="shareEvent(${ev.id})">В чат ↗</button>
+            </div>
+        </div>`;
+    }
+
+    function renderEvents() {
+        const container = document.getElementById('events-list');
+        const q = searchQuery.toLowerCase().trim();
+        const filtered = eventsList.filter(ev => {
+            const ageOk = currentAgeFilter === 'all' || ev.age === currentAgeFilter;
+            const locOk = currentLocFilter === 'all' || ev.location === currentLocFilter;
+            const searchOk = !q ||
+                (ev.title || '').toLowerCase().includes(q) ||
+                (ev.cleanPlace || '').toLowerCase().includes(q) ||
+                (ev.author || '').toLowerCase().includes(q) ||
+                (ev.comment || '').toLowerCase().includes(q);
+            return ageOk && locOk && searchOk;
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <p style="font-weight:700; color:#334155; margin-bottom:6px;">По выбранным фильтрам сборов пока нет</p>
+                    <p style="font-size:12.5px; color:#64748b; margin-bottom:14px;">Станьте первым инициатором в этом микрорайоне!</p>
+                    <button onclick="openCreateModal()" style="background:#4f46e5; color:#fff; border:none; padding:10px 18px; border-radius:12px; font-weight:700; font-size:13px; cursor:pointer;">+ Создать сбор</button>
+                </div>`;
+            return;
+        }
+
+        container.innerHTML = filtered.map(ev => buildCardHtml(ev, false)).join('');
+    }
+
+    function toggleParticipants(key) {
+        const el = document.getElementById('plist-' + key);
+        if (el) el.classList.toggle('open');
+    }
+
+    function handleSearch(val) {
+        searchQuery = val;
+        document.getElementById('search-clear').style.display = val ? 'block' : 'none';
+        renderEvents();
+    }
+
+    function clearSearch() {
+        document.getElementById('search-input').value = '';
+        handleSearch('');
+    }
+
+    function setAgeFilter(age) {
+        currentAgeFilter = age;
+        document.querySelectorAll('[id^="age-"]').forEach(b => b.classList.remove('active'));
+        document.getElementById('age-' + age).classList.add('active');
+        renderEvents();
+    }
+
+    function setLocFilter(loc) {
+        currentLocFilter = loc;
+        document.querySelectorAll('[id^="loc-"]').forEach(b => b.classList.remove('active'));
+        document.getElementById('loc-' + loc).classList.add('active');
+        renderEvents();
+    }
+
+    function openCreateModal() {
+        document.getElementById('create-form').reset();
+        document.getElementById('f-edit-id').value = '';
+        document.getElementById('form-modal-title').textContent = 'Новый сбор компании';
+        document.getElementById('btn-submit-event').textContent = 'Опубликовать и получить ссылку для чата';
+        document.getElementById('btn-delete-event').style.display = 'none';
+        document.getElementById('edit-warn-banner').style.display = 'none';
+        document.getElementById('magic-block').style.display = 'block';
+        document.getElementById('create-consent-wrap').style.display = 'flex';
+        document.getElementById('f-consent').required = true;
+        prefillUserFields();
+        openModal('create-modal');
+    }
+
+    function getSavedPins() {
+        return JSON.parse(localStorage.getItem('akadem_event_pins') || '{}');
+    }
+
+    function extractPin(ev) {
+        const raw = ev.author_contact || '';
+        const m = raw.match(/PIN:(\d{4})/);
+        return m ? m[1] : '0000';
+    }
+
+    function extractCleanContact(ev) {
+        const raw = ev.author_contact || '';
+        return raw.replace(/\|?PIN:\d{4}/, '').trim();
+    }
+
+    function requestEditEvent(id) {
+        const ev = eventsList.find(e => e.id === id);
+        if (!ev) return;
+        const savedPins = getSavedPins();
+        const isTgAuthor = tgUser && ev.author_tg_id && tgUser.id === ev.author_tg_id;
+        if (savedPins[id] || isTgAuthor) {
+            openEditForm(ev);
+        } else {
+            document.getElementById('pin-event-id').value = id;
+            document.getElementById('pin-input').value = '';
+            openModal('pin-modal');
+        }
+    }
+
+    function verifyPinAndEdit() {
+        const id = Number(document.getElementById('pin-event-id').value);
+        const entered = document.getElementById('pin-input').value.trim();
+        const ev = eventsList.find(e => e.id === id);
+        if (!ev) return;
+        const realPin = extractPin(ev);
+        if (entered === realPin || entered === ADMIN_MASTER_PIN) {
+            const pins = getSavedPins();
+            pins[id] = entered;
+            localStorage.setItem('akadem_event_pins', JSON.stringify(pins));
+            closeModal('pin-modal');
+            openEditForm(ev);
+        } else {
+            alert('Неверный PIN-код');
+        }
+    }
+
+    function openEditForm(ev) {
+        document.getElementById('f-edit-id').value = ev.id;
+        document.getElementById('form-modal-title').textContent = 'Редактировать сбор';
+        document.getElementById('btn-submit-event').textContent = 'Сохранить изменения';
+        document.getElementById('btn-delete-event').style.display = 'block';
+        document.getElementById('magic-block').style.display = 'none';
+        document.getElementById('create-consent-wrap').style.display = 'none';
+        document.getElementById('f-consent').required = false;
+        document.getElementById('edit-warn-banner').style.display = ev.bookings.length > 0 ? 'block' : 'none';
+
+        document.getElementById('f-category').value = ev.category;
+        document.getElementById('f-location').value = ev.location;
+        document.getElementById('f-title').value = ev.title;
+        document.getElementById('f-time').value = ev.time;
+        document.getElementById('f-place').value = ev.cleanPlace;
+        document.getElementById('f-age').value = ev.age;
+        document.getElementById('f-total').value = ev.total;
+        document.getElementById('f-price').value = ev.price;
+        document.getElementById('f-author').value = ev.author;
+        document.getElementById('f-contact').value = extractCleanContact(ev);
+        document.getElementById('f-comment').value = ev.comment || '';
+
+        openModal('create-modal');
+    }
+
+    async function handleSaveEvent(e) {
+        e.preventDefault();
+        const editId = document.getElementById('f-edit-id').value;
+        const category = document.getElementById('f-category').value;
+        const rawPlace = document.getElementById('f-place').value.trim();
+        const packedPlace = `[${category}] ${rawPlace}`;
+        const authorName = document.getElementById('f-author').value.trim();
+        const cleanContact = document.getElementById('f-contact').value.trim();
+
+        localStorage.setItem('akadem_user_name', authorName);
+        if (cleanContact) localStorage.setItem('akadem_user_contact', cleanContact);
+
+        if (editId) {
+            const ev = eventsList.find(x => String(x.id) === String(editId));
+            const existingPin = ev ? extractPin(ev) : '0000';
+            const packedContact = cleanContact ? `${cleanContact}|PIN:${existingPin}` : `PIN:${existingPin}`;
+
+            await sbFetch(`events?id=eq.${editId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    title: document.getElementById('f-title').value.trim(),
+                    time: document.getElementById('f-time').value.trim(),
+                    location: document.getElementById('f-location').value,
+                    place: packedPlace,
+                    age: document.getElementById('f-age').value,
+                    total: parseInt(document.getElementById('f-total').value),
+                    price: parseInt(document.getElementById('f-price').value),
+                    author: authorName,
+                    author_contact: packedContact,
+                    comment: document.getElementById('f-comment').value.trim()
+                })
+            });
+            closeModal('create-modal');
+            await loadEvents();
+        } else {
+            const pin = String(Math.floor(1000 + Math.random() * 9000));
+            const packedContact = cleanContact ? `${cleanContact}|PIN:${pin}` : `PIN:${pin}`;
+
+            const created = await sbFetch('events', {
+                method: 'POST',
+                body: JSON.stringify({
+                    title: document.getElementById('f-title').value.trim(),
+                    time: document.getElementById('f-time').value.trim(),
+                    location: document.getElementById('f-location').value,
+                    place: packedPlace,
+                    age: document.getElementById('f-age').value,
+                    total: parseInt(document.getElementById('f-total').value),
+                    price: parseInt(document.getElementById('f-price').value),
+                    author: authorName,
+                    author_contact: packedContact,
+                    author_tg_id: tgUser?.id || null,
+                    comment: document.getElementById('f-comment').value.trim()
+                })
+            });
+
+            const newEv = created?.[0];
+            if (newEv) {
+                const pins = getSavedPins();
+                pins[newEv.id] = pin;
+                localStorage.setItem('akadem_event_pins', JSON.stringify(pins));
+            }
+            closeModal('create-modal');
+            await loadEvents();
+            if (newEv) {
+                const fullEv = eventsList.find(x => x.id === newEv.id);
+                if (fullEv) shareEvent(fullEv.id, pin);
+            }
+        }
+    }
+
+    async function handleDeleteEvent() {
+        const editId = document.getElementById('f-edit-id').value;
+        if (!editId) return;
+        if (!confirm('Точно удалить этот сбор? Участникам придет уведомление об отмене.')) return;
+        await sbFetch(`events?id=eq.${editId}`, { method: 'DELETE' });
+        closeModal('create-modal');
+        await loadEvents();
+    }
+
+    function openJoinModal(id) {
+        const ev = eventsList.find(e => e.id === id);
+        if (!ev) return;
+        document.getElementById('j-event-id').value = id;
+        document.getElementById('join-event-title').textContent = `${ev.title} (${ev.time})`;
+        prefillUserFields();
+        openModal('join-modal');
+    }
+
+    async function handleConfirmJoin(e) {
+        e.preventDefault();
+        const eventId = Number(document.getElementById('j-event-id').value);
+        const userName = document.getElementById('j-name').value.trim();
+        const userContact = document.getElementById('j-contact').value.trim();
+        const seats = parseInt(document.getElementById('j-seats').value);
+
+        localStorage.setItem('akadem_user_name', userName);
+        if (userContact) localStorage.setItem('akadem_user_contact', userContact);
+
+        const created = await sbFetch('bookings', {
+            method: 'POST',
+            body: JSON.stringify({
+                event_id: eventId,
+                user_name: userName,
+                user_contact: userContact,
+                user_tg_id: tgUser?.id || null,
+                seats: seats
+            })
+        });
+
+        if (created?.[0]) {
+            const myIds = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]');
+            myIds.push(created[0].id);
+            localStorage.setItem('akadem_my_bookings', JSON.stringify(myIds));
+        }
+
+        closeModal('join-modal');
+        closeModal('direct-event-modal');
+        await loadEvents();
+    }
+
+    async function cancelBooking(bookingId) {
+        if (!confirm('Отменить вашу запись на этот сбор?')) return;
+        await sbFetch(`bookings?id=eq.${bookingId}`, { method: 'DELETE' });
+        const myIds = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]').filter(id => id !== bookingId);
+        localStorage.setItem('akadem_my_bookings', JSON.stringify(myIds));
+        closeModal('direct-event-modal');
+        await loadEvents();
+    }
+
+    function shareEvent(id, createdPin = null) {
+        const ev = eventsList.find(e => e.id === id);
+        if (!ev) return;
+        const spotsLeft = Math.max(0, ev.total - ev.taken);
+        const directUrl = `${window.location.origin}${window.location.pathname}?event=${ev.id}`;
+        const tgAppLink = `${BOT_APP_URL}?startapp=ev_${ev.id}`;
+
+        const text = `👋 Собираем компанию в Академическом!
+
+` +
+            `${ev.category}: ${ev.title}
+` +
+            `🗓 Когда: ${ev.time}
+` +
+            `📍 Где: ${ev.cleanPlace ? ev.cleanPlace + ' (' + ev.location + ')' : ev.location}
+` +
+            `👶 Возраст: ${ev.age} лет
+` +
+            `💰 Цена: ${ev.price === 0 ? 'Бесплатно' : ev.price + ' ₽ с ребенка'}
+` +
+            `👥 Свободно мест: ${spotsLeft} из ${ev.total}
+
+` +
+            `👉 Занять место в 1 клик:
+` +
+            `• В браузере (без VPN): ${directUrl}
+` +
+            `• В Telegram (с уведомлениями): ${tgAppLink}`;
+
+        const pinNotice = document.getElementById('pin-notice');
+        if (createdPin) {
+            pinNotice.style.display = 'block';
+            pinNotice.innerHTML = `🔑 Ваш PIN-код для редактирования с других устройств: <strong>${createdPin}</strong>`;
+        } else {
+            pinNotice.style.display = 'none';
+        }
+
+        document.getElementById('share-preview').textContent = text;
+        document.getElementById('copy-btn').textContent = 'Скопировать для чата';
+        openModal('share-modal');
+    }
+
+    function copyShareText() {
+        const text = document.getElementById('share-preview').textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            document.getElementById('copy-btn').textContent = '✓ Скопировано!';
+        });
+    }
+
+    function fillDemoPrompt() {
+        document.getElementById('magic-input').value = "В субботу в 12 идем на гончарный МК у Преображенского парка, ищем 3 детей 7-9 лет, по 1200 руб";
+    }
+
+    function parseMagicText() {
+        const text = document.getElementById('magic-input').value.trim();
+        if (!text) return;
+        const low = text.toLowerCase();
+
+        if (low.includes('теннис') || low.includes('футбол') || low.includes('батут') || low.includes('спорт')) {
+            document.getElementById('f-category').value = '🎾 Спорт';
+        } else if (low.includes('квест') || low.includes('игр')) {
+            document.getElementById('f-category').value = '🧩 Квест / Игры';
+        } else {
+            document.getElementById('f-category').value = '🎨 Творчество';
+        }
+
+        document.getElementById('f-title').value = text.split(',')[0].slice(0, 55);
+        if (low.includes('суббот')) document.getElementById('f-time').value = 'Суббота в 12:00';
+        else if (low.includes('воскресен')) document.getElementById('f-time').value = 'Воскресенье в 11:00';
+
+        if (low.includes('преображен')) document.getElementById('f-location').value = 'Преображенский';
+        else if (low.includes('краснолес')) document.getElementById('f-location').value = 'Краснолесье';
+        else if (low.includes('широк')) document.getElementById('f-location').value = 'Широкая Речка';
+
+        if (low.includes('4-6') || low.includes('5 лет') || low.includes('6 лет')) document.getElementById('f-age').value = '4-6';
+        else if (low.includes('10-12') || low.includes('10 лет') || low.includes('11 лет')) document.getElementById('f-age').value = '10-12';
+        else document.getElementById('f-age').value = '7-9';
+
+        const priceMatch = text.match(/(\d{3,4})\s*(руб|₽)/i);
+        if (priceMatch) document.getElementById('f-price').value = priceMatch[1];
+
+        const countMatch = text.match(/(\d+)\s*(дет|реб|чел)/i);
+        if (countMatch) document.getElementById('f-total').value = parseInt(countMatch[1]) + 1;
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+    function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    loadEvents();
+</script>
+</body>
+</html>
