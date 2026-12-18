@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Свои в Академе — сборы на детские движухи</title>
+    <!-- Подключаем официальный клиент Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --bg-body: #eef1f5;
+            --bg-app: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --text-soft: #94a3b8;
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --primary-soft: #eef2ff;
+            --primary-border: #c7d2fe;
+            --emerald: #059669;
+            --emerald-soft: #ecfdf5;
+            --emerald-border: #a7f3d0;
+            --amber-soft: #fffbeb;
+            --amber-text: #b45309;
+            --amber-border: #fde68a;
+            --border: #e2e8f0;
+            --radius-lg: 20px;
+            --radius-md: 14px;
+            --radius-sm: 10px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.45;
+            padding-bottom: 92px;
+        }
+
+        .app-shell {
+            max-width: 440px;
+            min-height: 100vh;
+            margin: 0 auto;
+            background-color: var(--bg-app);
+            box-shadow: 0 0 24px rgba(15, 23, 42, 0.06);
+            position: relative;
+        }
+
+        /* Demo Banner */
+        .demo-banner {
+            background: var(--amber-soft);
+            color: var(--amber-text);
+            border-bottom: 1px solid var(--amber-border);
+            font-size: 11px;
+            font-weight: 600;
+            padding: 7px 16px;
+            text-align: center;
+            display: none;
+        }
+
+        /* Header */
+        header {
+            background: var(--bg-card);
+            padding: 16px 16px 12px;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .district-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--emerald);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .district-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--emerald);
+        }
+
+        h1 {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-top: 2px;
+        }
+
+        .btn-top-create {
+            background-color: var(--primary);
+            color: #fff;
+            border: none;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 9px 14px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: background-color 0.15s, transform 0.1s;
+            white-space: nowrap;
+        }
+
+        .btn-top-create:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-top-create:active {
+            transform: scale(0.96);
+        }
+
+        /* Filters */
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-top: 12px;
+            scrollbar-width: none;
+        }
+
+        .filter-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        .age-chip {
+            border: none;
+            padding: 6px 12px;
+            border-radius: 9px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: #f1f5f9;
+            color: #475569;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+
+        .age-chip.active {
+            background-color: var(--text-main);
+            color: #ffffff;
+        }
+
+        .loc-row {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-top: 8px;
+            scrollbar-width: none;
+        }
+
+        .loc-row::-webkit-scrollbar {
+            display: none;
+        }
+
+        .loc-chip {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            background-color: #ffffff;
+            color: #475569;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+
+        .loc-chip.active {
+            background-color: var(--primary-soft);
+            color: var(--primary);
+            border-color: var(--primary-border);
+        }
+
+        /* Feed */
+        main {
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        }
+
+        .card-meta-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .tag-pill {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 7px;
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+
+        .price-pill {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-main);
+            background: #f1f5f9;
+            padding: 4px 9px;
+            border-radius: 7px;
+        }
+
+        .price-pill.free {
+            background: var(--emerald-soft);
+            color: var(--emerald);
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        .card-details {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 13px;
+            color: #334155;
+            margin-bottom: 10px;
+        }
+
+        .detail-line {
+            display: flex;
+            align-items: flex-start;
+            gap: 7px;
+        }
+
+        .detail-icon {
+            font-size: 14px;
+            line-height: 1.3;
+            flex-shrink: 0;
+        }
+
+        .card-comment {
+            font-size: 12px;
+            color: var(--text-muted);
+            background: #f8fafc;
+            border: 1px solid #f1f5f9;
+            border-radius: 11px;
+            padding: 9px 11px;
+            margin-bottom: 12px;
+        }
+
+        .author-line {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .author-line strong {
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        /* Participants toggle */
+        .participants-box {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 8px 10px;
+            margin-bottom: 12px;
+            font-size: 12px;
+        }
+
+        .participants-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #475569;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .participants-list {
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+            display: none;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .participants-list.open {
+            display: flex;
+        }
+
+        .participant-item {
+            display: flex;
+            justify-content: space-between;
+            color: #334155;
+        }
+
+        .participant-contact {
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        /* Progress Bar */
+        .progress-block {
+            margin-bottom: 12px;
+        }
+
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .spots-open {
+            color: var(--emerald);
+        }
+
+        .spots-full {
+            color: var(--text-soft);
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 7px;
+            background: #e2e8f0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        .progress-fill.full {
+            background: #94a3b8;
+        }
+
+        /* Card Actions */
+        .card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-join {
+            flex: 1;
+            border: none;
+            padding: 11px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+            background: var(--text-main);
+            color: #ffffff;
+        }
+
+        .btn-join:hover:not(:disabled) {
+            background: #1e293b;
+        }
+
+        .btn-join:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .btn-join.joined {
+            background: var(--emerald-soft);
+            color: var(--emerald);
+            border: 1px solid var(--emerald-border);
+        }
+
+        .btn-join:disabled {
+            background: #f1f5f9;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .btn-share-small {
+            padding: 11px 13px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s;
+        }
+
+        .btn-share-small:hover {
+            background: #f8fafc;
+        }
+
+        /* Empty & Loading state */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            background: #ffffff;
+            border-radius: var(--radius-lg);
+            border: 1px dashed var(--border);
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        /* Floating Bottom CTA */
+        .bottom-bar {
+            position: fixed;
+            bottom: 14px;
+            left: 0;
+            right: 0;
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 0 16px;
+            z-index: 15;
+        }
+
+        .btn-bottom-cta {
+            width: 100%;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 15px 16px;
+            border-radius: 16px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.28);
+            transition: background 0.15s, transform 0.1s;
+        }
+
+        .btn-bottom-cta:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-bottom-cta:active {
+            transform: scale(0.99);
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 40;
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        @media (min-width: 480px) {
+            .modal-backdrop {
+                align-items: center;
+                padding: 16px;
+            }
+        }
+
+        .modal-sheet {
+            background: #ffffff;
+            width: 100%;
+            max-width: 440px;
+            border-radius: 24px 24px 0 0;
+            padding: 20px;
+            max-height: 92vh;
+            overflow-y: auto;
+            box-shadow: 0 -8px 30px rgba(15, 23, 42, 0.15);
+        }
+
+        @media (min-width: 480px) {
+            .modal-sheet {
+                border-radius: 24px;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        .btn-close {
+            background: #f1f5f9;
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            font-size: 18px;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Magic AI box */
+        .magic-box {
+            background: var(--primary-soft);
+            border: 1px solid var(--primary-border);
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .magic-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .magic-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .btn-demo-text {
+            background: none;
+            border: none;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary);
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .magic-textarea {
+            width: 100%;
+            border: 1px solid var(--primary-border);
+            border-radius: 11px;
+            padding: 9px 10px;
+            font-size: 12px;
+            font-family: inherit;
+            resize: none;
+            background: #ffffff;
+            color: var(--text-main);
+        }
+
+        .magic-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn-magic-parse {
+            width: 100%;
+            margin-top: 8px;
+            background: #dde4ff;
+            color: var(--primary-hover);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-magic-parse:hover {
+            background: #cfd8ff;
+        }
+
+        /* Form */
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 5px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            border: 1px solid #cbd5e1;
+            border-radius: 11px;
+            padding: 10px 12px;
+            font-size: 13px;
+            font-family: inherit;
+            background: #ffffff;
+            color: var(--text-main);
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 14px;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 6px;
+        }
+
+        .btn-submit:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-submit:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        /* Share Modal */
+        .share-preview-box {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+            font-size: 13px;
+            white-space: pre-line;
+            color: var(--text-main);
+            margin: 12px 0 16px;
+            line-height: 1.45;
+        }
+
+        .share-modal-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-copy {
+            flex: 1;
+            background: var(--emerald);
+            color: #ffffff;
+            border: none;
+            padding: 13px;
+            border-radius: 13px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-done {
+            padding: 13px 16px;
+            border-radius: 13px;
+            border: 1px solid var(--border);
+            background: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .helper-note {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="demo-banner" class="demo-banner">
+        Локальный демо-режим (вставьте ключи Supabase в код, чтобы включить общую базу)
+    </div>
+
+    <header>
+        <div class="header-top">
+            <div>
+                <div class="district-badge">
+                    <span class="district-dot"></span>
+                    <span>Екатеринбург • Академический</span>
+                </div>
+                <h1>Свои в Академе</h1>
+            </div>
+            <button class="btn-top-create" onclick="openCreateModal()">+ Сбор</button>
+        </div>
+
+        <div class="filter-row">
+            <button class="age-chip active" id="age-all" onclick="setAgeFilter('all')">Все возрасты</button>
+            <button class="age-chip" id="age-4-6" onclick="setAgeFilter('4-6')">4–6 лет</button>
+            <button class="age-chip" id="age-7-9" onclick="setAgeFilter('7-9')">7–9 лет</button>
+            <button class="age-chip" id="age-10-12" onclick="setAgeFilter('10-12')">10–12 лет</button>
+        </div>
+
+        <div class="loc-row">
+            <button class="loc-chip active" id="loc-all" onclick="setLocFilter('all')">Весь Академ</button>
+            <button class="loc-chip" id="loc-Преображенский" onclick="setLocFilter('Преображенский')">Преображенский парк</button>
+            <button class="loc-chip" id="loc-Краснолесье" onclick="setLocFilter('Краснолесье')">Краснолесье</button>
+            <button class="loc-chip" id="loc-Сахарова / Де Геннина" onclick="setLocFilter('Сахарова / Де Геннина')">Сахарова / Де Геннина</button>
+            <button class="loc-chip" id="loc-Широкая Речка" onclick="setLocFilter('Широкая Речка')">Широкая Речка</button>
+        </div>
+    </header>
+
+    <main id="events-list"></main>
+
+    <div class="bottom-bar">
+        <button class="btn-bottom-cta" onclick="openCreateModal()">Собрать компанию на МК или игру</button>
+    </div>
+</div>
+
+<!-- МОДАЛКА СОЗДАНИЯ СБОРА -->
+<div class="modal-backdrop" id="create-modal">
+    <div class="modal-sheet">
+        <div class="modal-header">
+            <h2>Новый сбор компании</h2>
+            <button class="btn-close" onclick="closeCreateModal()">&times;</button>
+        </div>
+
+        <div class="magic-box">
+            <div class="magic-header">
+                <span class="magic-title">✨ Заполнить одной фразой</span>
+                <button type="button" class="btn-demo-text" onclick="fillDemoPrompt()">Вставить пример</button>
+            </div>
+            <textarea id="magic-input" class="magic-textarea" rows="2" placeholder="Например: В субботу в 12 идем на гончарный МК у Преображенского парка, ищем 3 детей 7-9 лет, по 1200 руб"></textarea>
+            <button type="button" class="btn-magic-parse" onclick="parseMagicText()">Разобрать текст в форму ↓</button>
+        </div>
+
+        <form id="create-form" onsubmit="handleCreateSubmit(event)">
+            <div class="form-group">
+                <label class="form-label">Куда идем / что делаем *</label>
+                <input type="text" id="f-title" class="form-input" required placeholder="МК по гончарке / Сплит-теннис / Квест">
+            </div>
+
+            <div class="grid-2 form-group">
+                <div>
+                    <label class="form-label">Когда (день и время) *</label>
+                    <input type="text" id="f-time" class="form-input" required placeholder="Сб, 19 дек в 12:00">
+                </div>
+                <div>
+                    <label class="form-label">Микрорайон *</label>
+                    <select id="f-location" class="form-select">
+                        <option value="Преображенский">Преображенский парк</option>
+                        <option value="Краснолесье">Краснолесье</option>
+                        <option value="Сахарова / Де Геннина">Сахарова / Де Геннина</option>
+                        <option value="Широкая Речка">Широкая Речка</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Точное место / студия / корт</label>
+                <input type="text" id="f-place" class="form-input" placeholder="Например: ул. Вильгельма де Геннина, 40">
+            </div>
+
+            <div class="grid-3 form-group">
+                <div>
+                    <label class="form-label">Возраст</label>
+                    <select id="f-age" class="form-select">
+                        <option value="4-6">4–6 лет</option>
+                        <option value="7-9" selected>7–9 лет</option>
+                        <option value="10-12">10–12 лет</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label">Всего мест</label>
+                    <input type="number" id="f-total" class="form-input" min="2" max="15" value="4" required>
+                </div>
+                <div>
+                    <label class="form-label">Цена (₽)</label>
+                    <input type="number" id="f-price" class="form-input" min="0" step="100" value="1200" required>
+                </div>
+            </div>
+
+            <div class="grid-2 form-group">
+                <div>
+                    <label class="form-label">Ваше имя (инициатор) *</label>
+                    <input type="text" id="f-author" class="form-input" required placeholder="Алексей (дочь 8 лет)">
+                </div>
+                <div>
+                    <label class="form-label">Контакт для связи *</label>
+                    <input type="text" id="f-contact" class="form-input" required placeholder="@nik_v_max или тел.">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Комментарий (уровень, детали)</label>
+                <input type="text" id="f-comment" class="form-input" placeholder="Берем групповой тариф, выходит на 40% дешевле">
+            </div>
+
+            <button type="submit" id="btn-create-submit" class="btn-submit">Опубликовать и получить карточку</button>
+        </form>
+    </div>
+</div>
+
+<!-- МОДАЛКА БРОНИРОВАНИЯ МЕСТА (ВВОД КОНТАКТА) -->
+<div class="modal-backdrop" id="join-modal">
+    <div class="modal-sheet">
+        <div class="modal-header">
+            <h2>Занять место в группе</h2>
+            <button class="btn-close" onclick="closeJoinModal()">&times;</button>
+        </div>
+        <p id="join-event-title" style="font-size: 13px; font-weight: 700; color: #334155; margin-bottom: 12px;"></p>
+
+        <form id="join-form" onsubmit="handleJoinSubmit(event)">
+            <input type="hidden" id="join-event-id">
+
+            <div class="form-group">
+                <label class="form-label">Ваше имя и возраст ребенка *</label>
+                <input type="text" id="j-name" class="form-input" required placeholder="Например: Мария (сын 8 лет)">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Контакт для организатора (MAX / ВК / телефон) *</label>
+                <input type="text" id="j-contact" class="form-input" required placeholder="+7 999 000-00-00 или @username">
+                <div class="helper-note">Контакт увидят участники сбора, чтобы согласовать время и предоплату</div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Сколько мест занять</label>
+                <select id="j-seats" class="form-select">
+                    <option value="1" selected>1 ребенок</option>
+                    <option value="2">2 ребенка</option>
+                </select>
+            </div>
+
+            <button type="submit" id="btn-join-submit" class="btn-submit">Подтвердить участие</button>
+        </form>
+    </div>
+</div>
+
+<!-- МОДАЛКА КАРТОЧКИ ДЛЯ ЧАТА -->
+<div class="modal-backdrop" id="share-modal">
+    <div class="modal-sheet">
+        <div class="modal-header">
+            <h2>Готовая карточка для чата</h2>
+            <button class="btn-close" onclick="closeShareModal()">&times;</button>
+        </div>
+        <p style="font-size: 13px; color: #64748b;">Скопируйте текст и отправьте в родительский чат класса, садика или ЖК:</p>
+        <div class="share-preview-box" id="share-preview"></div>
+        <div class="share-modal-actions">
+            <button class="btn-copy" id="copy-btn" onclick="copyShareText()">Скопировать для чата</button>
+            <button class="btn-done" onclick="closeShareModal()">Готово</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =========================================================================
+    // НАСТРОЙКИ SUPABASE (ВСТАВЬТЕ СВОИ ДАННЫЕ ИЗ PROJECT SETTINGS -> API)
+    // =========================================================================
+const SUPABASE_URL = 'https://gkelrdhmdcrmyemfaywe.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdrZWxyZGhtZGNybXllbWZheXdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTk4NzgsImV4cCI6MjExMzA3NTg3OH0.FPgLh906h_mZP_AV24G1Ge0N7CJJjn2BwmG7MgGcoYk';
+
+    const isSupabaseConfigured =
+        SUPABASE_URL !== 'YOUR_SUPABASE_URL' &&
+        SUPABASE_ANON_KEY !== 'YOUR_SUPABASE_ANON_KEY' &&
+        SUPABASE_URL.startsWith('http');
+
+    let supabaseClient = null;
+    if (isSupabaseConfigured && window.supabase) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    } else {
+        document.getElementById('demo-banner').style.display = 'block';
+    }
+
+    // Демо-данные на случай, если база еще не подключена
+    let events = [
+        {
+            id: 1,
+            title: 'Гончарный МК: лепим кружку-зверушку',
+            time: 'Сб, 19 дек в 12:00',
+            location: 'Преображенский',
+            place: 'Студия у Преображенского парка (Сахарова, 57)',
+            age: '7-9',
+            taken: 2,
+            total: 5,
+            price: 1100,
+            author: 'Анна (мама Сони, 8 лет)',
+            author_contact: '@anna_akadem',
+            comment: 'Ищем еще 3 детей, чтобы выкупить мини-группу по спеццене.',
+            bookings: [
+                { id: 101, user_name: 'Анна (организатор)', user_contact: '@anna_akadem', seats: 1 },
+                { id: 102, user_name: 'Ольга (сын 8 лет)', user_contact: '+7 912 200-11-22', seats: 1 }
+            ]
+        },
+        {
+            id: 2,
+            title: 'Сплит-тренировка по большому теннису',
+            time: 'Вс, 20 дек в 10:00',
+            location: 'Краснолесье',
+            place: 'Корты в районе Краснолесья / Амундсена',
+            age: '7-9',
+            taken: 1,
+            total: 2,
+            price: 1500,
+            author: 'Дмитрий (дочка 8 лет)',
+            author_contact: '@dmitry_ekb',
+            comment: 'Уровень: оранжевый мяч, занимается 2-й год. Корт и тренер забронированы, ищем напарника поделить оплату пополам.',
+            bookings: [
+                { id: 103, user_name: 'Дмитрий (организатор)', user_contact: '@dmitry_ekb', seats: 1 }
+            ]
+        },
+        {
+            id: 3,
+            title: 'Научный квест-экспериментариум',
+            time: 'Вс, 20 дек в 15:30',
+            location: 'Сахарова / Де Геннина',
+            place: 'Детский центр на Де Геннина, 34',
+            age: '4-6',
+            taken: 3,
+            total: 6,
+            price: 850,
+            author: 'Елена (сын 5 лет)',
+            author_contact: '+7 904 555-33-11',
+            comment: 'Программа на 1 час с жидким азотом, родители пьют кофе рядом.',
+            bookings: [
+                { id: 104, user_name: 'Елена (организатор)', user_contact: '+7 904 555-33-11', seats: 1 },
+                { id: 105, user_name: 'Светлана (2 детей)', user_contact: '@sveta_ak', seats: 2 }
+            ]
+        }
+    ];
+
+    let currentAgeFilter = 'all';
+    let currentLocFilter = 'all';
+
+    // Храним в localStorage ID сборов и ID броней текущего пользователя, чтобы он мог отменить свою запись
+    function getMyBookings() {
+        try {
+            return JSON.parse(localStorage.getItem('akadem_my_bookings') || '{}');
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function saveMyBooking(eventId, bookingId, seats) {
+        const map = getMyBookings();
+        map[eventId] = { bookingId, seats };
+        localStorage.setItem('akadem_my_bookings', JSON.stringify(map));
+    }
+
+    function removeMyBooking(eventId) {
+        const map = getMyBookings();
+        delete map[eventId];
+        localStorage.setItem('akadem_my_bookings', JSON.stringify(map));
+    }
+
+    // Загрузка данных из Supabase или рендер демо-данных
+    async function loadEvents() {
+        const container = document.getElementById('events-list');
+
+        if (!isSupabaseConfigured) {
+            renderEvents();
+            return;
+        }
+
+        container.innerHTML = `<div class="empty-state"><p>Загружаем актуальные сборы...</p></div>`;
+
+        const { data, error } = await supabaseClient
+            .from('events')
+            .select('*, bookings(*)')
+            .order('created_at', { ascending: false });
+
+        if (error) {
+            console.error('Ошибка загрузки из Supabase:', error);
+            container.innerHTML = `<div class="empty-state"><p>Не удалось загрузить сборы. Проверьте настройки Supabase.</p></div>`;
+            return;
+        }
+
+        events = data || [];
+        renderEvents();
+    }
+
+    function renderEvents() {
+        const container = document.getElementById('events-list');
+        const myBookings = getMyBookings();
+
+        const filtered = events.filter(ev => {
+            const ageMatch = currentAgeFilter === 'all' || ev.age === currentAgeFilter;
+            const locMatch = currentLocFilter === 'all' || ev.location === currentLocFilter;
+            return ageMatch && locMatch;
+        });
+
+        if (filtered.length === 0) {
+            container.innerHTML = `
+                <div class="empty-state">
+                    <p>По выбранным фильтрам сборов пока нет</p>
+                    <button class="btn-top-create" onclick="openCreateModal()">Создать первый сбор здесь</button>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = filtered.map(ev => {
+            const bookingsList = ev.bookings || [];
+            // Считаем занятые места: либо из массива bookings, либо из поля taken
+            const takenCount = bookingsList.length > 0
+                ? bookingsList.reduce((sum, b) => sum + (b.seats || 1), 0)
+                : (ev.taken || 1);
+
+            const spotsLeft = Math.max(0, ev.total - takenCount);
+            const isFull = spotsLeft <= 0;
+            const progressPercent = Math.min(100, Math.round((takenCount / ev.total) * 100));
+            const myBooking = myBookings[ev.id];
+
+            const participantsHtml = bookingsList.length > 0
+                ? bookingsList.map(b => `
+                    <div class="participant-item">
+                        <span>${escapeHtml(b.user_name)} (${b.seats || 1} м.)</span>
+                        <span class="participant-contact">${escapeHtml(b.user_contact)}</span>
+                    </div>
+                  `).join('')
+                : `<div class="participant-item"><span>${escapeHtml(ev.author)}</span><span class="participant-contact">${escapeHtml(ev.author_contact || '')}</span></div>`;
+
+            return `
+                <article class="card">
+                    <div class="card-meta-top">
+                        <span class="tag-pill">${escapeHtml(ev.location)} • ${escapeHtml(ev.age)} лет</span>
+                        <span class="price-pill ${ev.price === 0 ? 'free' : ''}">
+                            ${ev.price === 0 ? 'Бесплатно' : ev.price + ' ₽ / реб.'}
+                        </span>
+                    </div>
+
+                    <h3 class="card-title">${escapeHtml(ev.title)}</h3>
+
+                    <div class="card-details">
+                        <div class="detail-line">
+                            <span class="detail-icon">🗓</span>
+                            <span>${escapeHtml(ev.time)}</span>
+                        </div>
+                        <div class="detail-line">
+                            <span class="detail-icon">📍</span>
+                            <span>${escapeHtml(ev.place || ev.location)}</span>
+                        </div>
+                    </div>
+
+                    ${ev.comment ? `<div class="card-comment">${escapeHtml(ev.comment)}</div>` : ''}
+
+                    <div class="author-line">
+                        Инициатор: <strong>${escapeHtml(ev.author)}</strong>
+                        ${ev.author_contact ? ` • <span style="color: var(--primary);">${escapeHtml(ev.author_contact)}</span>` : ''}
+                    </div>
+
+                    <div class="participants-box">
+                        <div class="participants-header" onclick="toggleParticipants(${ev.id})">
+                            <span>👥 Список участников (${takenCount} из ${ev.total})</span>
+                            <span>Показать ▾</span>
+                        </div>
+                        <div class="participants-list" id="plist-${ev.id}">
+                            ${participantsHtml}
+                        </div>
+                    </div>
+
+                    <div class="progress-block">
+                        <div class="progress-labels">
+                            <span>Занято: ${takenCount} из ${ev.total}</span>
+                            <span class="${isFull ? 'spots-full' : 'spots-open'}">
+                                ${isFull ? 'Мест нет' : 'Осталось мест: ' + spotsLeft}
+                            </span>
+                        </div>
+                        <div class="progress-track">
+                            <div class="progress-fill ${isFull ? 'full' : ''}" style="width: ${progressPercent}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="card-actions">
+                        ${myBooking
+                            ? `<button class="btn-join joined" onclick="cancelJoin(${ev.id})">✓ Вы записаны (${myBooking.seats} м.) — отменить</button>`
+                            : `<button class="btn-join" onclick="openJoinModal(${ev.id})" ${isFull ? 'disabled' : ''}>
+                                ${isFull ? 'Сбор закрыт' : 'Занять место'}
+                               </button>`
+                        }
+                        <button class="btn-share-small" onclick="shareExisting(${ev.id})">В чат ↗</button>
+                    </div>
+                </article>
+            `;
+        }).join('');
+    }
+
+    function toggleParticipants(id) {
+        const el = document.getElementById('plist-' + id);
+        if (el) el.classList.toggle('open');
+    }
+
+    function setAgeFilter(age) {
+        currentAgeFilter = age;
+        document.querySelectorAll('.age-chip').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('age-' + age).classList.add('active');
+        renderEvents();
+    }
+
+    function setLocFilter(loc) {
+        currentLocFilter = loc;
+        document.querySelectorAll('.loc-chip').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('loc-' + loc).classList.add('active');
+        renderEvents();
+    }
+
+    // Модалка создания сбора
+    function openCreateModal() {
+        // Подставляем сохраненные ранее имя и контакт пользователя для удобства
+        const savedProfile = JSON.parse(localStorage.getItem('akadem_user_profile') || '{}');
+        if (savedProfile.name && !document.getElementById('f-author').value) {
+            document.getElementById('f-author').value = savedProfile.name;
+        }
+        if (savedProfile.contact && !document.getElementById('f-contact').value) {
+            document.getElementById('f-contact').value = savedProfile.contact;
+        }
+        document.getElementById('create-modal').classList.add('open');
+    }
+
+    function closeCreateModal() {
+        document.getElementById('create-modal').classList.remove('open');
+    }
+
+    function fillDemoPrompt() {
+        document.getElementById('magic-input').value = "В субботу в 12 идем на гончарный МК у Преображенского парка, ищем 3 детей 7-9 лет, по 1200 руб";
+    }
+
+    function parseMagicText() {
+        const text = document.getElementById('magic-input').value.trim();
+        if (!text) return;
+
+        const lower = text.toLowerCase();
+        if (lower.includes('гончар')) document.getElementById('f-title').value = 'Гончарный мастер-класс для детей';
+        else if (lower.includes('теннис')) document.getElementById('f-title').value = 'Сплит-тренировка по теннису';
+        else if (lower.includes('батут')) document.getElementById('f-title').value = 'Поход на батуты компанией';
+        else document.getElementById('f-title').value = text.split(',')[0].slice(0, 50);
+
+        if (lower.includes('суббот')) document.getElementById('f-time').value = 'Суббота в 12:00';
+        else if (lower.includes('воскресен')) document.getElementById('f-time').value = 'Воскресенье в 11:00';
+
+        if (lower.includes('преображен')) document.getElementById('f-location').value = 'Преображенский';
+        else if (lower.includes('краснолес')) document.getElementById('f-location').value = 'Краснолесье';
+        else if (lower.includes('широк')) document.getElementById('f-location').value = 'Широкая Речка';
+        else if (lower.includes('сахаров') || lower.includes('геннин')) document.getElementById('f-location').value = 'Сахарова / Де Геннина';
+
+        if (text.includes('4-6') || text.includes('5 лет') || text.includes('6 лет')) document.getElementById('f-age').value = '4-6';
+        else if (text.includes('10-12') || text.includes('10 лет') || text.includes('11 лет')) document.getElementById('f-age').value = '10-12';
+        else document.getElementById('f-age').value = '7-9';
+
+        const priceMatch = text.match(/(\d{3,4})\s*(руб|₽)/i);
+        if (priceMatch) document.getElementById('f-price').value = priceMatch[1];
+
+        const countMatch = text.match(/(\d+)\s*(дет|реб|чел)/i);
+        if (countMatch) document.getElementById('f-total').value = parseInt(countMatch[1], 10) + 1;
+    }
+
+    async function handleCreateSubmit(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-create-submit');
+        btn.disabled = true;
+        btn.textContent = 'Сохраняем...';
+
+        const authorName = document.getElementById('f-author').value.trim();
+        const authorContact = document.getElementById('f-contact').value.trim();
+        localStorage.setItem('akadem_user_profile', JSON.stringify({ name: authorName, contact: authorContact }));
+
+        const payload = {
+            title: document.getElementById('f-title').value.trim(),
+            time: document.getElementById('f-time').value.trim(),
+            location: document.getElementById('f-location').value,
+            place: document.getElementById('f-place').value.trim() || document.getElementById('f-location').value,
+            age: document.getElementById('f-age').value,
+            total: parseInt(document.getElementById('f-total').value, 10),
+            price: parseInt(document.getElementById('f-price').value, 10),
+            author: authorName,
+            author_contact: authorContact,
+            comment: document.getElementById('f-comment').value.trim()
+        };
+
+        if (isSupabaseConfigured) {
+            // 1. Создаем запись события
+            const { data: createdEvent, error: evError } = await supabaseClient
+                .from('events')
+                .insert([payload])
+                .select()
+                .single();
+
+            if (evError) {
+                alert('Ошибка сохранения: ' + evError.message);
+                btn.disabled = false;
+                btn.textContent = 'Опубликовать и получить карточку';
+                return;
+            }
+
+            // 2. Добавляем самого организатора как первого участника (1 место)
+            await supabaseClient
+                .from('bookings')
+                .insert([{
+                    event_id: createdEvent.id,
+                    user_name: authorName + ' (организатор)',
+                    user_contact: authorContact,
+                    seats: 1
+                }]);
+
+            await loadEvents();
+            closeCreateModal();
+            showShareCard({ ...createdEvent, taken: 1 });
+        } else {
+            // Локальный демо-режим
+            const newEvent = {
+                ...payload,
+                id: Date.now(),
+                taken: 1,
+                bookings: [{ id: Date.now() + 1, user_name: authorName + ' (организатор)', user_contact: authorContact, seats: 1 }]
+            };
+            events.unshift(newEvent);
+            closeCreateModal();
+            renderEvents();
+            showShareCard(newEvent);
+        }
+
+        btn.disabled = false;
+        btn.textContent = 'Опубликовать и получить карточку';
+        document.getElementById('create-form').reset();
+    }
+
+    // Модалка бронирования места
+    function openJoinModal(eventId) {
+        const ev = events.find(e => e.id === eventId);
+        if (!ev) return;
+
+        const bookingsList = ev.bookings || [];
+        const takenCount = bookingsList.length > 0
+            ? bookingsList.reduce((sum, b) => sum + (b.seats || 1), 0)
+            : (ev.taken || 1);
+        const spotsLeft = Math.max(0, ev.total - takenCount);
+
+        document.getElementById('join-event-id').value = eventId;
+        document.getElementById('join-event-title').textContent = `${ev.title} (${ev.time})`;
+
+        const seatsSelect = document.getElementById('j-seats');
+        seatsSelect.innerHTML = `<option value="1" selected>1 ребенок</option>`;
+        if (spotsLeft >= 2) {
+            seatsSelect.innerHTML += `<option value="2">2 ребенка</option>`;
+        }
+
+        const savedProfile = JSON.parse(localStorage.getItem('akadem_user_profile') || '{}');
+        if (savedProfile.name) document.getElementById('j-name').value = savedProfile.name;
+        if (savedProfile.contact) document.getElementById('j-contact').value = savedProfile.contact;
+
+        document.getElementById('join-modal').classList.add('open');
+    }
+
+    function closeJoinModal() {
+        document.getElementById('join-modal').classList.remove('open');
+    }
+
+    async function handleJoinSubmit(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btn-join-submit');
+        btn.disabled = true;
+        btn.textContent = 'Записываем...';
+
+        const eventId = parseInt(document.getElementById('join-event-id').value, 10);
+        const userName = document.getElementById('j-name').value.trim();
+        const userContact = document.getElementById('j-contact').value.trim();
+        const seats = parseInt(document.getElementById('j-seats').value, 10);
+
+        localStorage.setItem('akadem_user_profile', JSON.stringify({ name: userName, contact: userContact }));
+
+        if (isSupabaseConfigured) {
+            const { data: booking, error } = await supabaseClient
+                .from('bookings')
+                .insert([{
+                    event_id: eventId,
+                    user_name: userName,
+                    user_contact: userContact,
+                    seats: seats
+                }])
+                .select()
+                .single();
+
+            if (error) {
+                alert('Не удалось записаться: ' + error.message);
+                btn.disabled = false;
+                btn.textContent = 'Подтвердить участие';
+                return;
+            }
+
+            saveMyBooking(eventId, booking.id, seats);
+            await loadEvents();
+        } else {
+            const ev = events.find(item => item.id === eventId);
+            if (ev) {
+                const bookingId = Date.now();
+                ev.bookings = ev.bookings || [];
+                ev.bookings.push({ id: bookingId, user_name: userName, user_contact: userContact, seats });
+                ev.taken = (ev.taken || 1) + seats;
+                saveMyBooking(eventId, bookingId, seats);
+            }
+            renderEvents();
+        }
+
+        btn.disabled = false;
+        btn.textContent = 'Подтвердить участие';
+        closeJoinModal();
+    }
+
+    async function cancelJoin(eventId) {
+        const myBooking = getMyBookings()[eventId];
+        if (!myBooking) return;
+
+        if (isSupabaseConfigured) {
+            await supabaseClient.from('bookings').delete().eq('id', myBooking.bookingId);
+            removeMyBooking(eventId);
+            await loadEvents();
+        } else {
+            const ev = events.find(item => item.id === eventId);
+            if (ev && ev.bookings) {
+                ev.bookings = ev.bookings.filter(b => b.id !== myBooking.bookingId);
+                ev.taken = Math.max(1, (ev.taken || 1) - myBooking.seats);
+            }
+            removeMyBooking(eventId);
+            renderEvents();
+        }
+    }
+
+    // Шаринг карточки
+    function shareExisting(id) {
+        const ev = events.find(e => e.id === id);
+        if (ev) showShareCard(ev);
+    }
+
+    function showShareCard(ev) {
+        const bookingsList = ev.bookings || [];
+        const takenCount = bookingsList.length > 0
+            ? bookingsList.reduce((sum, b) => sum + (b.seats || 1), 0)
+            : (ev.taken || 1);
+        const spotsLeft = Math.max(0, ev.total - takenCount);
+        const currentUrl = window.location.href.split('?')[0];
+
+        const shareText = `👋 Собираем компанию в Академическом!\n\n` +
+            `🎯 ${ev.title}\n` +
+            `🗓 Когда: ${ev.time}\n` +
+            `📍 Где: ${ev.place} (${ev.location})\n` +
+            `👶 Возраст детей: ${ev.age} лет\n` +
+            `💰 Стоимость: ${ev.price === 0 ? 'Бесплатно' : ev.price + ' ₽ с ребенка'}\n` +
+            `👥 Свободно мест: ${spotsLeft} из ${ev.total}\n\n` +
+            `👉 Занять место в 1 клик (без переклички в чате): ${currentUrl}`;
+
+        document.getElementById('share-preview').textContent = shareText;
+        document.getElementById('copy-btn').textContent = 'Скопировать для чата';
+        document.getElementById('share-modal').classList.add('open');
+    }
+
+    function copyShareText() {
+        const text = document.getElementById('share-preview').textContent;
+        navigator.clipboard.writeText(text).then(() => {
+            document.getElementById('copy-btn').textContent = '✓ Скопировано!';
+        });
+    }
+
+    function closeShareModal() {
+        document.getElementById('share-modal').classList.remove('open');
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    // Старт приложения
+    loadEvents();
+</script>
+</body>
+</html>
