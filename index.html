@@ -513,7 +513,8 @@
         const spotsLeft = Math.max(0, ev.total - ev.taken);
         const isFull = spotsLeft <= 0;
         const pct = Math.min(100, Math.round((ev.taken / ev.total) * 100));
-        const myBookingIds = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]');
+        const rawMyBookings = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]');
+        const myBookingIds = Array.isArray(rawMyBookings) ? rawMyBookings : Object.values(rawMyBookings);
         const myBooking = ev.bookings.find(b => myBookingIds.includes(b.id) || (tgUser && b.user_tg_id === tgUser.id));
 
         const participantsHtml = ev.bookings.length === 0
