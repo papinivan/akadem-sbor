@@ -823,7 +823,8 @@
         });
 
         if (created?.[0]) {
-            const myIds = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]');
+            const rawIds = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]');
+const myIds = Array.isArray(rawIds) ? rawIds : [];
             myIds.push(created[0].id);
             localStorage.setItem('akadem_my_bookings', JSON.stringify(myIds));
         }
@@ -837,7 +838,8 @@
     async function cancelBooking(bookingId) {
         if (!confirm('Отменить вашу запись на этот сбор?')) return;
         await sbFetch(`bookings?id=eq.${bookingId}`, { method: 'DELETE' });
-        const myIds = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]').filter(id => id !== bookingId);
+        const rawIds = JSON.parse(localStorage.getItem('akadem_my_bookings') || '[]');
+const myIds = (Array.isArray(rawIds) ? rawIds : []).filter(id => id !== bookingId);
         localStorage.setItem('akadem_my_bookings', JSON.stringify(myIds));
         closeDirectModal();
         showToast('Запись отменена');
